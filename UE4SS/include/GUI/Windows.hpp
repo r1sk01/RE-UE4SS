@@ -17,6 +17,7 @@ namespace RC::GUI
         auto shutdown() -> void override;
         auto cleanup() -> void override;
         auto get_window_handle() -> void* override;
+        auto set_window_visible(bool visible) -> void override;
         auto get_window_size() -> WindowSize override;
         auto get_window_position() -> WindowPosition override;
         auto on_gfx_backend_set() -> void override;

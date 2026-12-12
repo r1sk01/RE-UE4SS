@@ -208,6 +208,8 @@ namespace RC
             m_crash_dumper.set_full_memory_dump(settings_manager.CrashDump.FullMemoryDump);
 
             m_debugging_gui.set_gfx_backend(settings_manager.Debug.GraphicsAPI);
+            m_debugging_gui.set_persistent_window(settings_manager.Debug.RenderMode == GUI::RenderMode::ExternalThread &&
+                                                  settings_manager.Debug.GraphicsAPI == GUI::GfxBackend::DX11);
 
             // Setup the log file
             auto& file_device = Output::set_default_devices<Output::NewFileDevice>();
@@ -232,7 +234,13 @@ namespace RC
                 m_console_device->set_formatter([](File::StringViewType string) -> File::StringType {
                     return fmt::format(STR("[{}] {}"), get_now_as_string(STR("{:%X}")), string);
                 });
-                if (settings_manager.Debug.DebugConsoleVisible)
+                if (m_debugging_gui.is_persistent_window())
+                {
+                    // Create the GUI thread, window and D3D11 device once, up front. Visibility is toggled later.
+                    m_debugging_gui.set_window_visible(settings_manager.Debug.DebugConsoleVisible);
+                    m_render_thread = std::jthread{&GUI::gui_thread, &m_debugging_gui};
+                }
+                else if (settings_manager.Debug.DebugConsoleVisible)
                 {
                     switch (settings_manager.Debug.RenderMode)
                     {
@@ -1016,6 +1024,11 @@ namespace RC
                     if (s_gui_initializing_for_game_thread)
                     {
                         Output::send<LogLevel::Verbose>(STR("Cancelled GUI toggle during GUI initialization.\n"));
+                        return;
+                    }
+                    if (get_debugging_ui().is_persistent_window() && m_render_thread.joinable() && get_debugging_ui().is_open())
+                    {
+                        get_debugging_ui().set_window_visible(!get_debugging_ui().is_window_visible());
                         return;
                     }
                     auto was_gui_open = get_debugging_ui().is_open();

@@ -339,6 +339,13 @@ namespace RC::GUI
                 break;
             }
 
+            if (!m_window_visible.load())
+            {
+                // Hidden: keep the window and D3D11 device alive but don't render or present.
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                continue;
+            }
+
             m_gfx_backend->imgui_backend_newframe();
             m_os_backend->imgui_backend_newframe();
             ImGui::NewFrame();

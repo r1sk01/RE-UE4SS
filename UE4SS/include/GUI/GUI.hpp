@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+#include <chrono>
 #include <functional>
 #include <memory>
 #include <thread>
@@ -128,6 +130,10 @@ namespace RC::GUI
         virtual auto shutdown() -> void = 0;
         virtual auto cleanup() -> void = 0;
         virtual auto get_window_handle() -> void* = 0;
+        // Show/hide the window without destroying it. Default: unsupported (no-op).
+        virtual auto set_window_visible(bool) -> void
+        {
+        }
         virtual auto get_window_size() -> WindowSize = 0;
         virtual auto get_window_position() -> WindowPosition = 0;
         virtual auto on_gfx_backend_set() -> void = 0;
@@ -238,6 +244,10 @@ namespace RC::GUI
         std::stop_token* m_thread_stop_token{};
         bool m_is_open{};
         bool m_exit_requested{};
+        // Persistent window mode (ExternalThread + DX11): the GUI thread, window and D3D11 device live for the whole
+        // session and toggling only shows/hides the window, so no D3D11 device is created/destroyed mid-game.
+        bool m_persistent_window{};
+        std::atomic<bool> m_window_visible{true};
         std::vector<std::shared_ptr<GUITab>> m_tabs;
         std::mutex m_tabs_mutex;
         std::string m_imgui_ini_file{};
@@ -260,6 +270,26 @@ namespace RC::GUI
             return m_is_open;
         }
         auto set_open(bool new_open) -> void;
+        auto set_persistent_window(bool value) -> void
+        {
+            m_persistent_window = value;
+        }
+        [[nodiscard]] auto is_persistent_window() const -> bool
+        {
+            return m_persistent_window;
+        }
+        [[nodiscard]] auto is_window_visible() const -> bool
+        {
+            return m_window_visible.load();
+        }
+        auto set_window_visible(bool visible) -> void
+        {
+            m_window_visible.store(visible);
+            if (m_os_backend)
+            {
+                m_os_backend->set_window_visible(visible);
+            }
+        }
         [[nodiscard]] auto exit_requested() const -> bool
         {
             return m_exit_requested;

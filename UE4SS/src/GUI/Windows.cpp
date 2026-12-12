@@ -79,7 +79,7 @@ namespace RC::GUI
             throw std::runtime_error{"Was unable to create d3d device"};
         }
 
-        ::ShowWindow(s_hwnd, SW_SHOWDEFAULT);
+        ::ShowWindow(s_hwnd, UE4SSProgram::get_program().get_debugging_ui().is_window_visible() ? SW_SHOWDEFAULT : SW_HIDE);
         ::UpdateWindow(s_hwnd);
     }
 
@@ -106,6 +106,15 @@ namespace RC::GUI
     {
         ::DestroyWindow(s_hwnd);
         ::UnregisterClass(s_wc.lpszClassName, s_wc.hInstance);
+    }
+
+    auto Backend_Windows::set_window_visible(bool visible) -> void
+    {
+        // Async: may be called from a thread other than the one that owns the window.
+        if (s_hwnd)
+        {
+            ::ShowWindowAsync(s_hwnd, visible ? SW_RESTORE : SW_HIDE);
+        }
     }
 
     auto Backend_Windows::get_window_handle() -> void*
@@ -153,6 +162,14 @@ namespace RC::GUI
         case WM_SYSCOMMAND:
             if ((wParam & 0xfff0) == SC_KEYMENU)
             { // Disable ALT application menu
+                return 0;
+            }
+            break;
+        case WM_CLOSE:
+            if (UE4SSProgram::get_program().get_debugging_ui().is_persistent_window())
+            {
+                // Hide instead of destroying the window/device.
+                UE4SSProgram::get_program().get_debugging_ui().set_window_visible(false);
                 return 0;
             }
             break;
