@@ -325,6 +325,7 @@ namespace RC::GUI
         }
 
         ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+        bool was_window_visible{};
 
         do
         {
@@ -342,8 +343,16 @@ namespace RC::GUI
             if (!m_window_visible.load())
             {
                 // Hidden: keep the window and D3D11 device alive but don't render or present.
+                was_window_visible = false;
                 std::this_thread::sleep_for(std::chrono::milliseconds(50));
                 continue;
+            }
+
+            if (is_persistent_window() && !was_window_visible)
+            {
+                was_window_visible = true;
+                // Let the compositor settle mapping and size after show before presenting
+                std::this_thread::sleep_for(std::chrono::milliseconds(500));
             }
 
             m_gfx_backend->imgui_backend_newframe();
@@ -374,6 +383,12 @@ namespace RC::GUI
 
             const float clear_color_with_alpha[4] = {clear_color.x * clear_color.w, clear_color.y * clear_color.w, clear_color.z * clear_color.w, clear_color.w};
             m_gfx_backend->render(clear_color_with_alpha);
+
+            if (is_persistent_window())
+            {
+                // Cap the persistent present cadence instead of presenting every vsync
+                std::this_thread::sleep_for(std::chrono::milliseconds(16));
+            }
 
             s_end_of_frame_callbacks.erase(std::remove_if(s_end_of_frame_callbacks.begin(),
                                                           s_end_of_frame_callbacks.end(),

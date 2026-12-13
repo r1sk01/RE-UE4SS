@@ -4,6 +4,9 @@
 #include <d3d11.h>
 #include <imgui.h>
 
+#include <chrono>
+#include <thread>
+
 namespace RC::GUI
 {
     static ID3D11Device* g_pd3dDevice = NULL;
@@ -31,7 +34,12 @@ namespace RC::GUI
         g_pd3dDeviceContext->OMSetRenderTargets(1, &g_mainRenderTargetView, NULL);
         g_pd3dDeviceContext->ClearRenderTargetView(g_mainRenderTargetView, clear_color_with_alpha);
         ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
-        g_pSwapChain->Present(1, 0);
+        HRESULT hr = g_pSwapChain->Present(1, 0);
+        if (hr == DXGI_STATUS_OCCLUDED || FAILED(hr))
+        {
+            // Surface is changing or gone: pause instead of presenting back into recreation
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
     }
 
     auto Backend_DX11::shutdown() -> void
