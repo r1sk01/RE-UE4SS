@@ -2,6 +2,8 @@
 
 #include <GUI/GUI.hpp>
 
+#include <chrono>
+
 namespace RC::GUI
 {
     class Backend_DX11 : public GfxBackendBase
@@ -19,5 +21,11 @@ namespace RC::GUI
         auto cleanup_device() -> void override;
         auto handle_window_resize(int64_t param_1, int64_t param_2) -> void override;
         auto on_os_backend_set() -> void override;
+
+      private:
+        uint32_t m_pending_width{};
+        uint32_t m_pending_height{};
+        bool m_resize_pending{};
+        std::chrono::steady_clock::time_point m_resize_pending_since{};
     };
 } // namespace RC::GUI

@@ -31,6 +31,22 @@ namespace RC::GUI
 
     auto Backend_DX11::render(const float clear_color_with_alpha[4]) -> void
     {
+        // Apply a debounced resize only once the size has been stable for a while,
+        // so a resize drag does not recreate the swapchain on every WM_SIZE step
+        if (m_resize_pending && g_pSwapChain &&
+            std::chrono::steady_clock::now() - m_resize_pending_since >= std::chrono::milliseconds(200))
+        {
+            m_resize_pending = false;
+            DXGI_SWAP_CHAIN_DESC desc{};
+            if (FAILED(g_pSwapChain->GetDesc(&desc)) || desc.BufferDesc.Width != m_pending_width ||
+                desc.BufferDesc.Height != m_pending_height)
+            {
+                CleanupRenderTarget();
+                g_pSwapChain->ResizeBuffers(0, m_pending_width, m_pending_height, DXGI_FORMAT_UNKNOWN, 0);
+                CreateRenderTarget();
+            }
+        }
+
         g_pd3dDeviceContext->OMSetRenderTargets(1, &g_mainRenderTargetView, NULL);
         g_pd3dDeviceContext->ClearRenderTargetView(g_mainRenderTargetView, clear_color_with_alpha);
         ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
@@ -66,9 +82,11 @@ namespace RC::GUI
     {
         if (g_pd3dDevice != NULL && param_1 != SIZE_MINIMIZED)
         {
-            CleanupRenderTarget();
-            g_pSwapChain->ResizeBuffers(0, (UINT)LOWORD(param_2), (UINT)HIWORD(param_2), DXGI_FORMAT_UNKNOWN, 0);
-            CreateRenderTarget();
+            // Defer to render(): recreating on every drag step can wedge present
+            m_pending_width = (UINT)LOWORD(param_2);
+            m_pending_height = (UINT)HIWORD(param_2);
+            m_resize_pending_since = std::chrono::steady_clock::now();
+            m_resize_pending = true;
         }
     }
 
