@@ -72,7 +72,10 @@ namespace RC::GUI
                                 s_wc.hInstance,
                                 NULL);
 
-        if (!m_gfx_backend->create_device())
+        // Persistent DX11 defers device creation until the window is first shown at its final size
+        bool defer_device_creation = dynamic_cast<Backend_DX11*>(m_gfx_backend) &&
+                                     UE4SSProgram::get_program().get_debugging_ui().is_persistent_window();
+        if (!defer_device_creation && !m_gfx_backend->create_device())
         {
             m_gfx_backend->cleanup_device();
             ::UnregisterClass(s_wc.lpszClassName, s_wc.hInstance);

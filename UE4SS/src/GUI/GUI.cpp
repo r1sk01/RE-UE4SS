@@ -351,8 +351,36 @@ namespace RC::GUI
             if (is_persistent_window() && !was_window_visible)
             {
                 was_window_visible = true;
-                // Let the compositor settle mapping and size after show before presenting
+                // Let the compositor settle mapping and size after show before creating the device,
+                // so the swapchain starts at the final client size and needs no first-present recreation
                 std::this_thread::sleep_for(std::chrono::milliseconds(500));
+                m_os_backend->exec_message_loop(&m_exit_requested);
+                auto stable_size = m_os_backend->get_window_size();
+                for (int attempt = 0; attempt < 20; ++attempt)
+                {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                    m_os_backend->exec_message_loop(&m_exit_requested);
+                    auto current_size = m_os_backend->get_window_size();
+                    if (current_size.x == stable_size.x && current_size.y == stable_size.y)
+                    {
+                        break;
+                    }
+                    stable_size = current_size;
+                }
+                if (!m_gfx_device_created)
+                {
+                    if (m_gfx_backend->create_device())
+                    {
+                        m_gfx_backend->init();
+                        m_gfx_device_created = true;
+                    }
+                    else
+                    {
+                        Output::send<LogLevel::Error>(STR("Deferred GUI device creation failed\n"));
+                        was_window_visible = false;
+                        continue;
+                    }
+                }
             }
 
             m_gfx_backend->imgui_backend_newframe();
@@ -595,7 +623,11 @@ namespace RC::GUI
         }
         
         m_os_backend->init();
-        m_gfx_backend->init();
+        if (!is_persistent_window())
+        {
+            m_gfx_backend->init();
+            m_gfx_device_created = true;
+        }
 
         set_open(true);
 
@@ -639,7 +671,10 @@ namespace RC::GUI
 
     auto DebuggingGUI::uninitialize() -> void
     {
-        m_gfx_backend->shutdown();
+        if (!is_persistent_window() || m_gfx_device_created)
+        {
+            m_gfx_backend->shutdown();
+        }
         m_os_backend->shutdown();
         ImGui::DestroyContext();
 

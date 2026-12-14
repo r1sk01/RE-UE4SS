@@ -247,6 +247,7 @@ namespace RC::GUI
         // Persistent window mode (ExternalThread + DX11): the GUI thread, window and D3D11 device live for the whole
         // session and toggling only shows/hides the window, so no D3D11 device is created/destroyed mid-game.
         bool m_persistent_window{};
+        bool m_gfx_device_created{};
         std::atomic<bool> m_window_visible{true};
         std::vector<std::shared_ptr<GUITab>> m_tabs;
         std::mutex m_tabs_mutex;
