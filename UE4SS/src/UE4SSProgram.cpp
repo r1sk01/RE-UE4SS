@@ -209,7 +209,8 @@ namespace RC
 
             m_debugging_gui.set_gfx_backend(settings_manager.Debug.GraphicsAPI);
             m_debugging_gui.set_persistent_window(settings_manager.Debug.RenderMode == GUI::RenderMode::ExternalThread &&
-                                                  settings_manager.Debug.GraphicsAPI == GUI::GfxBackend::DX11);
+                                                  (settings_manager.Debug.GraphicsAPI == GUI::GfxBackend::DX11 ||
+                                                   settings_manager.Debug.GraphicsAPI == GUI::GfxBackend::GLFW3_OpenGL3));
 
             // Setup the log file
             auto& file_device = Output::set_default_devices<Output::NewFileDevice>();

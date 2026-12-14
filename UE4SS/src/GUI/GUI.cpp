@@ -369,7 +369,9 @@ namespace RC::GUI
                 }
                 if (!m_gfx_device_created)
                 {
-                    if (m_gfx_backend->create_device())
+                    // DX11 creates the device explicitly; GLFW creates its window/context in init()
+                    bool created = dynamic_cast<Backend_DX11*>(m_gfx_backend.get()) != nullptr ? m_gfx_backend->create_device() : true;
+                    if (created)
                     {
                         m_gfx_backend->init();
                         m_gfx_device_created = true;

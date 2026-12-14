@@ -109,6 +109,11 @@ namespace RC::GUI
 
     auto Backend_GLFW3_OpenGL3::get_window_size() -> WindowSize
     {
+        if (!m_window)
+        {
+            return {};
+        }
+
         int left, top, right, bottom;
         glfwGetWindowFrameSize(m_window, &left, &top, &right, &bottom);
 
@@ -119,6 +124,11 @@ namespace RC::GUI
 
     auto Backend_GLFW3_OpenGL3::get_window_position() -> WindowPosition
     {
+        if (!m_window)
+        {
+            return {};
+        }
+
         int left, top, right, bottom;
         glfwGetWindowFrameSize(m_window, &left, &top, &right, &bottom);
 
@@ -127,6 +137,21 @@ namespace RC::GUI
 
     auto Backend_GLFW3_OpenGL3::exit_requested() -> bool
     {
-        return glfwWindowShouldClose(m_window);
+        return m_window && glfwWindowShouldClose(m_window);
+    }
+
+    auto Backend_GLFW3_OpenGL3::set_window_visible(bool visible) -> void
+    {
+        if (m_window)
+        {
+            if (visible)
+            {
+                glfwShowWindow(m_window);
+            }
+            else
+            {
+                glfwHideWindow(m_window);
+            }
+        }
     }
 } // namespace RC::GUI

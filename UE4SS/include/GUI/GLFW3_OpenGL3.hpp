@@ -27,5 +27,6 @@ namespace RC::GUI
         auto get_window_size() -> WindowSize override;
         auto get_window_position() -> WindowPosition override;
         auto exit_requested() -> bool override;
+        auto set_window_visible(bool visible) -> void override;
     };
 } // namespace RC::GUI

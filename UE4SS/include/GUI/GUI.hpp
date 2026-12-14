@@ -100,6 +100,9 @@ namespace RC::GUI
         {
             return false;
         };
+        virtual auto set_window_visible(bool) -> void
+        {
+        }
     };
 
     class OSBackendBase
@@ -289,6 +292,10 @@ namespace RC::GUI
             if (m_os_backend)
             {
                 m_os_backend->set_window_visible(visible);
+            }
+            if (m_gfx_backend)
+            {
+                m_gfx_backend->set_window_visible(visible);
             }
         }
         [[nodiscard]] auto exit_requested() const -> bool
